@@ -73,6 +73,7 @@ section>h2,.two h2{margin-bottom:8px;display:flex;justify-content:space-between;
 @media(max-width:1000px){.pl>div{min-height:0;padding:6px 10px}}
 .ml{margin-bottom:12px;border-left:6px solid var(--line)}.ml-todo{border-left-color:#d8463b}.ml-rep{border-left-color:#4d9a5f}.ml>b{display:block;font-size:18px}.ml>small{display:block}.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.mh .ic{width:14px;height:14px;stroke-width:3;vertical-align:-2px}.rcp{background:var(--page);border-radius:12px;padding:12px;margin-top:10px}.rcp p{overflow-wrap:anywhere}.rcp p+p{margin-top:6px}
 .dj{font-size:15px;margin:18px 0 6px;color:var(--mute)}.sts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.sts span{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;border:1.5px solid var(--line)}.sts .s-ok{background:light-dark(#d9efdc,#1f3d28);border-color:transparent;color:light-dark(#11522a,#a9e3ba)}.sts .s-attente{background:light-dark(#ffe1dc,#4d2320);border-color:transparent;color:light-dark(#8c1d14,#ffb9b1)}.sts .s-remb{background:light-dark(#e6e0fb,#352d57);border-color:transparent;color:light-dark(#43308f,#cbbffb)}.sts .s-att,.sts .s-mag{background:light-dark(#fff0c2,#463812);border-color:transparent;color:light-dark(#6a4c00,#ffdc80)}
+.voir{display:block;margin-top:4px;color:var(--link);font-size:14px;font-weight:600;text-decoration:underline}.co{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.co>div{flex:1;overflow-wrap:anywhere;white-space:pre-line}.co small{display:block}.co a{display:inline-block;padding:4px 0;font-weight:600}
 .empty{padding:22px;background:var(--soft);border-radius:14px}.empty .b{margin-top:12px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:14px}.week>div{background:var(--soft);border-radius:12px;padding:10px;min-height:200px}.week .now{outline:3px solid #ffb400}.week h3{font-size:14px;margin-bottom:8px}
 .ev{display:block;width:100%;text-align:left;background:var(--page);border-left:6px solid var(--c);border-radius:6px;padding:7px 8px;margin-bottom:6px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
@@ -98,7 +99,7 @@ dialog{border:0;border-radius:18px;padding:22px;width:min(520px,calc(100vw - 24p
 <div id="login" hidden><form id="lf"><img alt="Design Tapis" id="li"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Mot de passe<input id="lp" type="password" autocomplete="current-password" required></label><button class="b">Se connecter</button><p id="lm" role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="donnees.js?v=3"></script>
+<script src="donnees.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -153,14 +154,15 @@ const hero=()=>{if(shop.s!=="ok")return`<div class="hero"><h2>Ventes du site</h2
  <div class="bars" style="margin-top:14px" role="img" aria-label="Ventes par jour sur 30 jours, maximum ${eur(m)}">${shop.days.map(d=>`<i style="height:${Math.max(0,+d.total_sales)/m*100}%" title="${fd(d.day)} : ${eur(d.total_sales)}"></i>`).join("")}</div><div class="bx"><span>${fd(shop.days[0]?.day)}</span><span>Aujourd'hui : ${eur(td.total_sales)}</span></div></div>`};
 const kpi=(l,v,s,i,h,d)=>`<${h?`a href="#${h}"`:"div"} class="kpi ${d?"dk":""}"><span>${l}</span><strong>${v}</strong><small>${s}</small><span class="sq">${ic(i)}</span></${h?"a":"div"}>`;
 const old=o=>Math.floor((Date.now()-new Date(o.createdAt))/864e5);
-const order=o=>`<div class="r"><div class="x"><b>${esc(o.name)}</b>${(o.lineItems?.nodes||[]).map(l=>`${esc(l.quantity)} × ${esc(l.title)}${l.variantTitle&&l.variantTitle!=="Default Title"?", "+esc(l.variantTitle):""}`).join("<br>")}<br><small class="${old(o)>=2?"late":""}">${old(o)<1?"Moins de 24 h":old(o)===1?"Depuis 1 jour":`Depuis ${old(o)} jours`}</small></div><span class="v">${eur(o.currentTotalPriceSet?.shopMoney?.amount,2)}</span></div>`;
+const voir=`<span class="voir">Voir les coordonnées</span>`;
+const order=o=>`<div class="r"><button class="x" data-a="cli" data-id="${esc(o.name)}"><b>${esc(o.name)}</b>${(o.lineItems?.nodes||[]).map(l=>`${esc(l.quantity)} × ${esc(l.title)}${l.variantTitle&&l.variantTitle!=="Default Title"?", "+esc(l.variantTitle):""}`).join("<br>")}<br><small class="${old(o)>=2?"late":""}">${old(o)<1?"Moins de 24 h":old(o)===1?"Depuis 1 jour":`Depuis ${old(o)} jours`}</small>${voir}</button><span class="v">${eur(o.currentTotalPriceSet?.shopMoney?.amount,2)}</span></div>`;
 let tout={s:"load"},cf="",allT=0;
 const loadAll=force=>{if(!mcp||(!force&&Date.now()-allT<600000))return;allT=Date.now();mcp.callTool("Shopify","commandes").then(r=>{const x=grab(r).data;if(!x?.commandes)throw{code:"réponse illisible"};tout={s:"ok",l:x.commandes,reste:x.reste}}).catch(e=>{allT=Date.now()-540000;tout=bad(tout,e)}).then(()=>{if(["commandes","messages"].includes(view()))draw()})};
 // Statut d'une commande, en français, à partir des statuts Shopify
 const etat=o=>{const f=o.displayFulfillmentStatus,p=o.displayFinancialStatus,t=o.shippingLine?.title||"",mag=/^137 |retrait en magasin/i.test(t),att=(o.transactions||[]).some(x=>x.kind==="REFUND"&&x.status==="PENDING"),remb=["REFUNDED","PARTIALLY_REFUNDED"].includes(p)||att;
  const tr=o.cancelledAt?["non","Annulée"]:f==="FULFILLED"?["ok","Traitée"]:p==="REFUNDED"||f==="FULFILLMENT_NOT_REQUIRED"?["non","Rien à envoyer"]:o.closedAt?["non","Archivée sans envoi"]:f==="PARTIALLY_FULFILLED"?["attente","Traitée en partie"]:f==="ON_HOLD"?["attente","En pause"]:["attente","Pas traitée"];
  return{k:tr[0],t:tr[1],mag,remb,m:mag?"Retrait magasin":/mondial/i.test(t)?"Point relais":t?"Livraison":"",p:att?["att","Remboursement en attente"]:({PAID:["pay","Payée"],REFUNDED:["remb","Remboursée"],PARTIALLY_REFUNDED:["remb","Remboursée en partie"],PENDING:["att","Paiement en attente"],AUTHORIZED:["att","Paiement à encaisser"],PARTIALLY_PAID:["att","Payée en partie"],VOIDED:["non","Paiement annulé"]})[p]||["non",p||""]}};
-const cmd=o=>{const e=etat(o),R=+o.totalRefundedSet?.shopMoney?.amount||0;return`<div class="r"><div class="x"><b>${esc(o.name)}</b>${(o.lineItems?.nodes||[]).map(l=>`${esc(l.quantity)} × ${esc(l.title)}${l.variantTitle&&l.variantTitle!=="Default Title"?", "+esc(l.variantTitle):""}`).join("<br>")}<div class="sts"><span class="s-${e.k}">${e.t}</span><span class="s-${e.p[0]}">${esc(e.p[1])}${R?" "+eur(R,2):""}</span>${e.m?`<span class="${e.mag?"s-mag":""}">${e.m}</span>`:""}</div>${e.k==="attente"?`<small class="${old(o)>=2?"late":""}">${old(o)<1?"Moins de 24 h":old(o)===1?"Attend depuis 1 jour":`Attend depuis ${old(o)} jours`}</small>`:""}</div><span class="v">${eur(o.totalPriceSet?.shopMoney?.amount,2)}</span></div>`};
+const cmd=o=>{const e=etat(o),R=+o.totalRefundedSet?.shopMoney?.amount||0;return`<div class="r"><button class="x" data-a="cli" data-id="${esc(o.name)}"><b>${esc(o.name)}</b>${(o.lineItems?.nodes||[]).map(l=>`${esc(l.quantity)} × ${esc(l.title)}${l.variantTitle&&l.variantTitle!=="Default Title"?", "+esc(l.variantTitle):""}`).join("<br>")}<div class="sts"><span class="s-${e.k}">${e.t}</span><span class="s-${e.p[0]}">${esc(e.p[1])}${R?" "+eur(R,2):""}</span>${e.m?`<span class="${e.mag?"s-mag":""}">${e.m}</span>`:""}</div>${e.k==="attente"?`<small class="${old(o)>=2?"late":""}">${old(o)<1?"Moins de 24 h":old(o)===1?"Attend depuis 1 jour":`Attend depuis ${old(o)} jours`}</small>`:""}${voir}</button><span class="v">${eur(o.totalPriceSet?.shopMoney?.amount,2)}</span></div>`};
 const okm=()=>new Set(all("mailok").map(i=>i.mid)),mailTodo=()=>(mail.l||[]).filter(m=>mst(m)==="todo");
 const key=x=>String(x).replace(/[^\w-]/g,""),rec=m=>{const t=items.find(i=>i.id==="recap-t-"+key(m.tid));return t&&(t.mid===m.mid||m.moi)?t:items.find(i=>i.id==="recap-"+key(m.mid))};
 // État d'un mail : à répondre, répondu, réglé à la main, ou simple merci qui n'attend rien
@@ -243,7 +245,7 @@ const draw=()=>{const v=view(),n=mailTodo().length,main=VIEWS.find(x=>x[0]===v),
  $("#v").innerHTML=needs&&dbs!=="ok"?`<div class="empty">${dbs==="load"?"Chargement de tes données…":"Tes données ne sont pas accessibles. Vérifie ta connexion internet, puis recharge."}</div>`:gq()?found():V[v]()};
 
 /* --- fiche --- */
-const open=(kind,it={},vals)=>{const k=K[kind],x={...it,...vals};dlg={kind,it};
+const open=(kind,it={},vals)=>{const k=K[kind],x={...it,...vals};dlg={kind,it};ouv="";
  $("#dt").textContent=(it.id?"Modifier : ":"Ajouter : ")+k.n;
  $("#f").innerHTML=k.f.map(([n,l,t,o,h])=>{const id="f-"+n,val=x[n]??(n==="due"&&kind==="money"?today():"");
   const sel=a=>`<select id="${id}">${a.map(q=>Array.isArray(q)?q:[q,q]).map(q=>`<option value="${esc(q[0])}" ${q[0]===val?"selected":""}>${esc(q[1])}</option>`).join("")}</select>`;
@@ -251,9 +253,20 @@ const open=(kind,it={},vals)=>{const k=K[kind],x={...it,...vals};dlg={kind,it};
   return`<label class="${h?"h":""}" for="${id}">${l}${t==="select"?sel(o):t==="area"?`<textarea id="${id}" rows="4">${esc(val)}</textarea>`:`<input id="${id}" type="${t}" ${t==="number"?'step="0.01" min="0" inputmode="decimal"':""} ${n==="title"||n==="amount"?"required":""} value="${esc(val)}">`}</label>`}).join("")+
  `<div class="row"><button class="b">Enregistrer</button><span>${it.id?'<button type="button" class="g late" data-a="del">Supprimer</button> ':""}<button type="button" class="g" data-a="close">Fermer</button></span></div>`;
  if(!$("#d").open)$("#d").showModal()};
+// Coordonnées d'une commande : lues dans Shopify au moment où on appuie, jamais enregistrées
+const fiches={};let ouv="";
+const fiche=async nom=>{ouv=nom;dlg=null;$("#dt").textContent="Commande "+nom;const fin='<div class="row"><button type="button" class="g" data-a="close">Fermer</button></div>',met=h=>{if(ouv===nom)$("#f").innerHTML=h+fin};
+ met('<p class="m" style="grid-column:1/-1">Chargement des coordonnées…</p>');if(!$("#d").open)$("#d").showModal();
+ try{if(!mcp)throw{code:"connecte-toi d'abord"};
+  const c=fiches[nom]||=await mcp.callTool("Shopify","client",{nom}).then(r=>{const c=grab(r).data?.client;if(!c)throw{code:"commande introuvable"};return c});
+  const a=c.shippingAddress||c.billingAddress||{},at=Object.fromEntries((c.customAttributes||[]).map(x=>[x.key,x.value])),tel=a.phone||c.phone||c.billingAddress?.phone||"",L=(...x)=>x.filter(Boolean).join("\n");
+  const adr=L(a.name,a.company,a.address1,a.address2,[a.zip,a.city].filter(Boolean).join(" "),a.country),rel=at.mondial_relay_name?L(at.mondial_relay_name,at.mondial_relay_address,[at.mondial_relay_zip,at.mondial_relay_city].filter(Boolean).join(" "),at.mondial_relay_id&&"N° du point relais : "+at.mondial_relay_id):"";
+  const li=(t,v,h)=>v?`<div class="co"><div><small>${t}</small>${h||esc(v)}</div><button type="button" class="g sm" data-a="cop" data-id="${esc(v)}" aria-label="Copier : ${t}">Copier</button></div>`:"";
+  met((li("Téléphone",tel,`<a href="tel:${esc(tel.replace(/[^+\d]/g,""))}">${esc(tel)}</a>`)+li("E-mail",c.email,`<a href="mailto:${esc(encodeURIComponent(c.email||"").replace("%40","@"))}">${esc(c.email)}</a>`)+li(c.shippingAddress?"Adresse du client":"Adresse de facturation",adr)+li("Point relais choisi",rel)+li("Note de la commande",c.note))||'<p style="grid-column:1/-1">Aucune coordonnée sur cette commande.</p>');
+ }catch(e){met(`<p style="grid-column:1/-1">Coordonnées pas chargées (${esc(e?.code==="not_granted"?"Shopify n'est pas relié":e?.code||"erreur")}).</p><button type="button" class="g sm" data-a="cli" data-id="${esc(nom)}">Réessayer</button>`)}};
 const vals=()=>{const o={};for(const[n,,t]of K[dlg.kind].f)o[n]=t==="days"?[0,1,2,3,4,5,6].filter(d=>$("#f-d"+d).checked):t==="number"?+$("#f-"+n).value:$("#f-"+n).value.trim();return o};
-$("#d").addEventListener("close",()=>dlg=null);
-$("#f").addEventListener("submit",async e=>{e.preventDefault();const o={...dlg.it,kind:dlg.kind,...vals(),id:dlg.it.id||(dlg.kind==="goal"?"goal":crypto.randomUUID())};if(o.kind==="event"&&!o.due&&!o.days.length)return toast("Choisis une date ou un jour de la semaine.");if(o.kind==="money"&&!o.due)o.due=today();if(await save(o,"Enregistré"))$("#d").close()});
+$("#d").addEventListener("close",()=>{dlg=null;ouv=""});
+$("#f").addEventListener("submit",async e=>{e.preventDefault();if(!dlg)return;const o={...dlg.it,kind:dlg.kind,...vals(),id:dlg.it.id||(dlg.kind==="goal"?"goal":crypto.randomUUID())};if(o.kind==="event"&&!o.due&&!o.days.length)return toast("Choisis une date ou un jour de la semaine.");if(o.kind==="money"&&!o.due)o.due=today();if(await save(o,"Enregistré"))$("#d").close()});
 
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const{a,id,k}=b.dataset,it=items.find(i=>i.id===id);
  if(a==="new")open(k);else if(a==="edit"&&it)open(it.kind,it);else if(a==="close")$("#d").close();
@@ -262,6 +275,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
  else if(a==="adv"&&it)save({...it,status:ST.post[ST.post.indexOf(it.status||"Idée")+1]||"Publié"});
  else if(a==="wk"){week=+id?week+ +id:0;draw()}else if(a==="cw"){cw=+id?cw+ +id:0;draw()}else if(a==="per"){per=id;draw()}else if(a==="cf"){cf=id;draw()}else if(a==="tog"){tog[id]=b.getAttribute("aria-expanded")!=="true";draw()}else if(a==="goal")open("goal",items.find(i=>i.id==="goal")||{});else if(a==="addpost")open("post",{},{due:id});
  else if(a==="pub"&&it)save({...it,status:"Publié"},"Marqué comme publié");else if(a==="copy"&&it)navigator.clipboard.writeText(it.note).then(()=>toast("Légende copiée"),()=>toast("Copie refusée, ouvre la fiche pour copier."));
+ else if(a==="cli")fiche(id);else if(a==="cop")navigator.clipboard.writeText(id).then(()=>{b.textContent="Copié";setTimeout(()=>b.textContent="Copier",1800)},()=>{b.textContent="Refusé"});
  else if(a==="ideas")propose();else if(a==="ideasno"){ideas=null;draw()}else if(a==="ideasok"){const l=ideas||[];let n=0;for(const o of l)if(await save({...o,id:crypto.randomUUID()}))n++;ideas=n<l.length?l.slice(n):null;draw();if(n)toast(n+" publications ajoutées")}
  else if(a==="mon"){month=id;draw()}else if(a==="mt"){mt=id;draw()}
  else if(a==="munk"){try{await db.doc("items/mail-"+key(id)).delete();toast("Remis à répondre")}catch(e){toast("Pas modifié, réessaie.")}}

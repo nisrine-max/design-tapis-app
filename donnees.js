@@ -41,7 +41,7 @@
     if (!r.ok) throw { code: j.code === "non_relie" ? "not_granted" : j.message || "erreur " + r.status };
     return { payload: j };
   };
-  const call = (server, tool, input) => server === "Shopify" ? ask("shopify", tool === "commandes" ? { quoi: "commandes" } : {}) : ask("mails", tool === "get_thread" ? { fil: input.threadId } : {});
+  const call = (server, tool, input) => server === "Shopify" ? ask("shopify", tool === "commandes" ? { quoi: "commandes" } : tool === "client" ? { quoi: "client", nom: input.nom } : {}) : ask("mails", tool === "get_thread" ? { fil: input.threadId } : {});
   const mcp = { callTool: call, watchTool: (server, _t, _i, handler, o) => {
     let stop = false;
     const go = () => call(server, _t, _i).then(result => stop || handler({ type: "data", result }), error => stop || handler({ type: "error", error }));
