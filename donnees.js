@@ -32,5 +32,20 @@
   $("out").addEventListener("click", async () => { if (sb) await sb.auth.signOut(); location.reload(); });
   document.addEventListener("visibilitychange", () => { if (sb && !document.hidden && $("login").hidden) pull(); });
   if (sb) sb.auth.getSession().then(({ data }) => data.session ? enter() : ($("login").hidden = false)); else $("login").hidden = false;
-  window.claude = { use: async n => n === "db" ? logged : null };
+  // Ventes Shopify : passe par la fonction Supabase « shopify », qui garde la clé secrète côté serveur.
+  const shopify = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(C.url + "/functions/v1/shopify", { method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + (session ? session.access_token : "") } })
+      .catch(() => { throw { code: "pas de connexion internet" }; });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.code === "non_relie" ? "not_granted" : j.message || "erreur " + r.status };
+    return { payload: j };
+  };
+  const call = server => server === "Shopify" ? shopify() : Promise.reject({ code: "not_granted" });
+  const mcp = { callTool: call, watchTool: (server, _t, _i, handler, o) => {
+    let stop = false;
+    const go = () => call(server).then(result => stop || handler({ type: "data", result }), error => stop || handler({ type: "error", error }));
+    go(); const t = server === "Shopify" ? setInterval(() => document.hidden || go(), (o && o.refetchInterval) || 600000) : 0;
+    return () => { stop = true; clearInterval(t); }; } };
+  window.claude = { use: async n => n === "db" ? logged : n === "mcp" ? logged.then(() => mcp) : null };
 })();
