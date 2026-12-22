@@ -122,7 +122,7 @@ const K={
  event:{n:"rendez-vous",v:"agenda",f:[["title","Quoi","text"],["due","Date","date"],["time","Début","time",0,1],["end","Fin","time",0,1],["days","Ou chaque semaine le","days"],["note","Lieu, lien, détails","area"]]},
  post:{n:"contenu",v:"contenu",f:[["title","Idée ou titre","text"],["platform","Plateforme","select",["TikTok","Instagram","TikTok + Instagram","LinkedIn","YouTube","E-mail"],1],["format","Format","select",["Vidéo","Story","Photo","Carrousel","Live"],1],["due","Publication le","date",0,1],["time","Heure","time",0,1],["status","Étape","select",ST.post],["note","Légende et hashtags","area"],["script","Script, idées de plans","area"]]},
  money:{n:"mouvement",v:"finances",f:[["type","Type","select",["Dépense","Encaissement"],1],["amount","Montant en €","number",0,1],["title","Quoi","text"],["due","Date","date",0,1],["canal","Canal","select",["Marché et magasin","Site","Général"],1],["pay","Moyen","select",["Espèces","Carte","Virement","Prélèvement"]]]},
- sav:{n:"dossier SAV",v:"sav",f:[["title","Client","text"],["cmd","N° de commande","text",0,1],["type","Type","select",["Retour","Colis revenu","Remboursement sans retour","Question ou défaut"],1],["produit","Tapis concerné","text"],["motif","Motif","text"],["d_dem","Demande reçue le","date",0,1],["d_ok","Procédure ou réponse envoyée le","date",0,1],["suivi","N° de suivi du colis retour","text",0,1],["d_env","Déposé par le client le","date",0,1],["d_rec","Colis récupéré le","date",0,1],["verif","Tapis vérifié","select",["À vérifier","Conforme","Problème"],1],["mont","À rembourser, en €","number",0,1],["d_rem","Remboursé le","date",0,1],["clos","Dossier","select",["En cours","Réglé","Sans suite","Refusé"]],["note","Notes","area"]]},
+ sav:{n:"dossier SAV",v:"sav",f:[["title","Client","text"],["cmd","N° de commande","text",0,1],["type","Type","select",["Retour","Colis revenu","Remboursement sans retour","Question ou défaut","Tapis en rupture"],1],["produit","Tapis concerné","text"],["motif","Motif","text"],["d_dem","Demande reçue le","date",0,1],["d_ok","Procédure ou réponse envoyée le","date",0,1],["suivi","N° de suivi du colis retour","text",0,1],["d_env","Déposé par le client le","date",0,1],["d_rec","Colis récupéré le","date",0,1],["verif","Tapis vérifié","select",["À vérifier","Conforme","Problème"],1],["mont","À rembourser, en €","number",0,1],["d_rem","Remboursé le","date",0,1],["clos","Dossier","select",["En cours","Réglé","Sans suite","Refusé"]],["note","Notes","area"]]},
  goal:{n:"objectif du mois",v:"",f:[["amount","Ventes du site visées ce mois-ci, en €","number"]]},
  note:{n:"note",v:"notes",f:[["title","Titre","text"],["note","Contenu","area"]]}
 };
@@ -184,14 +184,14 @@ const n8=x=>String(x||"").replace(/\D/g,"").slice(-8),nc=x=>String(x||"").replac
 const colisDe=i=>n8(i.suivi).length===8?co.l.find(c=>n8(c.num)===n8(i.suivi)):null,jour=d=>iso(new Date(d));
 const rembDe=i=>{const o=sv.o[nc(i.cmd)];if(!o)return null;const t=(o.transactions||[]).filter(x=>x.kind==="REFUND"&&(!i.d_dem||jour(x.createdAt)>=i.d_dem)),S=k=>t.filter(x=>x.status===k),sum=l=>l.reduce((a,x)=>a+ +x.amountSet?.shopMoney?.amount,0),ok=S("SUCCESS"),m=sum(ok);
  return m?{m,d:jour(ok.at(-1).createdAt),plein:o.displayFinancialStatus==="REFUNDED"||(+i.mont>0&&m>=i.mont-.01)}:S("PENDING").length?{att:1,m:sum(S("PENDING"))}:null};
-const retour=i=>!["Remboursement sans retour","Question ou défaut"].includes(i.type);
+const quest=i=>["Question ou défaut","Tapis en rupture"].includes(i.type),retour=i=>!quest(i)&&i.type!=="Remboursement sans retour";
 // [groupe, libellé, couleur, numéro de l'étape à faire]
 const etape=i=>{const r=rembDe(i),R=retour(i);
  if(i.d_rem)return["fin","Remboursé","ok",9];
  if(r?.plein)return["fin","Remboursé","ok",9];
  if(i.clos&&i.clos!=="En cours")return["fin",i.clos,"",9];
  if(r?.att)return["fin","Remboursement en attente","att",4];
- if(!R)return !i.d_ok?["now","À répondre","attente",1]:i.type==="Question ou défaut"?["wait","Attente du client","att",1]:["now","À rembourser","attente",4];
+ if(!R)return !i.d_ok?["now","À répondre","attente",1]:i.type==="Tapis en rupture"?["wait","Attente du tapis","att",1]:quest(i)?["wait","Attente du client","att",1]:["now","À rembourser","attente",4];
  if(i.d_rec)return i.verif==="Problème"?["now","Problème sur le retour","attente",4]:i.verif!=="Conforme"?["now","À vérifier","attente",4]:["now","À rembourser","attente",4];
  if(colisDe(i))return["now","À récupérer","attente",3];
  if(i.d_env)return["wait","Colis en route","att",3];
@@ -211,7 +211,7 @@ const savCard=i=>{const[g,t,c,n]=etape(i),o=sv.o[nc(i.cmd)],r=rembDe(i),R=retour
  if(R)L.push([i.type==="Colis revenu"?"Colis renvoyé par le transporteur":"Colis déposé par le client",i.d_env||(cl||i.d_rec?"oui":""),2]);
  if(R)L.push(["Colis récupéré",i.d_rec,3,cl&&!i.d_rec?"au point relais depuis le "+fd(jour(cl.date)):i.d_rec&&i.verif==="Problème"?fd(i.d_rec)+", problème":i.d_rec&&i.verif==="Conforme"?fd(i.d_rec)+", conforme":!i.d_rec&&g==="fin"&&r_ok?"date pas notée":""]);
  const rd=i.d_rem||(r?.plein?r.d:""),rm=i.rembM||(r?.m&&!r.att?r.m:0);
- if(i.type!=="Question ou défaut"||rd)L.push(["Remboursé",rd,4,rd?(rm?eur(rm,2)+", ":"")+fd(rd)+(i.via==="moi"?", noté par toi":""):r?.att?"en attente dans Shopify":r?.m?eur(r.m,2)+" déjà remboursés":i.mont?eur(i.mont,2)+" à rembourser":""]);
+ if(i.type==="Tapis en rupture"&&!rd)L.push(["Tapis reçu et remis",g==="fin"?"oui":"",3]);if(!quest(i)||rd)L.push(["Remboursé",rd,4,rd?(rm?eur(rm,2)+", ":"")+fd(rd)+(i.via==="moi"?", noté par toi":""):r?.att?"en attente dans Shopify":r?.m?eur(r.m,2)+" déjà remboursés":i.mont?eur(i.mont,2)+" à rembourser":""]);
  const now=L.findIndex(x=>!x[1]),D=today(),id=esc(i.id),B=(a,l,k="g")=>`<button class="${k} sm" data-a="${a}" data-id="${id}">${l}</button>`,b=[];
  if(g!=="fin"){
   if(t==="À répondre")b.push(B("sok",R?"Procédure envoyée":"Réponse envoyée","b"));
@@ -220,7 +220,7 @@ const savCard=i=>{const[g,t,c,n]=etape(i),o=sv.o[nc(i.cmd)],r=rembDe(i),R=retour
   if(t==="À vérifier")b.push(B("sver","Tapis conforme","b"),B("spb","Problème"));
   if(["À rembourser","Problème sur le retour"].includes(t)){if(nc(i.cmd))b.push(`<a class="b sm gl" href="https://admin.shopify.com/store/3a7d53/orders?query=${nc(i.cmd)}" target="_blank" rel="noopener">Rembourser dans Shopify</a>`);}
   b.push(B("srem","J'ai remboursé",t==="À rembourser"&&!nc(i.cmd)?"b":"g"));
-  b.push(B("sclos",i.type==="Question ou défaut"?"C'est réglé":"Sans suite"));
+  b.push(B("sclos",quest(i)?"C'est réglé":"Sans suite"));
  }else if(i.via==="moi")b.push(B("sann","Annuler « remboursé »"));else if(!i.d_rem){if(r?.att||!r)b.push(B("srem","J'ai remboursé"));if(!r)b.push(B("sre","Rouvrir"))}
  const w=t==="À rembourser"&&i.d_rec?Math.round((day(D)-day(i.d_rec))/864e5):0;
  return`<section class="sv sv-${g}"><div class="mh"><span class="sts" style="margin:0"><span class="s-${c}">${esc(t)}</span></span>${w>=2?`<small class="late">récupéré depuis ${w} jours</small>`:`<small>${esc(i.type||"Retour")}</small>`}</div>
@@ -353,7 +353,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
  else if(a==="sann"&&it){const o={...it,d_rem:""};delete o.via;delete o.rembM;svT=0;save(o,"Remis à rembourser")}
  else if(a==="cremb"){const o=tout.l?.find(o=>o.name===id)||[...(shop.todoL||[]),...(shop.last||[])].find(o=>o.name===id),d=savs().find(i=>nc(i.cmd)===nc(id)&&!i.d_rem),m=+(o?.totalPriceSet||o?.currentTotalPriceSet)?.shopMoney?.amount||0;
   if(await save(d?{...d,d_rem:today(),rembM:+d.mont||m,via:"moi"}:{id:"sav-r"+key(id),kind:"sav",title:b.dataset.nom||"Commande "+id,cmd:nc(id),type:"Remboursement sans retour",produit:(o?.lineItems?.nodes||[]).map(l=>l.title+(l.variantTitle?", "+l.variantTitle:"")).join(" + "),motif:"",d_dem:today(),d_ok:today(),suivi:"",d_env:"",d_rec:"",verif:"À vérifier",mont:m,d_rem:today(),rembM:m,via:"moi",clos:"En cours",note:""},"Noté : remboursé"))$("#d").close()}
- else if(a==="sclos"&&it)save({...it,clos:it.type==="Question ou défaut"?"Réglé":"Sans suite"},"Dossier terminé");
+ else if(a==="sclos"&&it)save({...it,clos:quest(it)?"Réglé":"Sans suite"},"Dossier terminé");
  else if(a==="sre"&&it)save({...it,clos:"En cours"},"Dossier rouvert");
  else if(a==="cok")save({id:"colis-"+key(id),kind:"colisok",num:id},"Colis masqué");
  else if(a==="recap")recap();
